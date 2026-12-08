@@ -1,287 +1,222 @@
 import React, { useState } from 'react';
-import { profileData } from '../data/portfolioData';
-import { Mail, Phone, Send, Check } from 'lucide-react';
+import { Mail, MapPin, Send, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { profileData } from '../data/experience';
 
-const GithubIcon = ({ size = 15, color = 'currentColor' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path>
-    <path d="M9 18c-4.51 2-5-2-7-2"></path>
-  </svg>
-);
+export default function Contact() {
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    subject: '',
+    message: '',
+    _gotcha: '' // honeypot
+  });
+  const [status, setStatus] = useState({ type: 'idle', message: '' });
 
-const LinkedinIcon = ({ size = 15, color = 'currentColor' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path>
-    <rect x="2" y="9" width="4" height="12"></rect>
-    <circle cx="4" cy="4" r="2"></circle>
-  </svg>
-);
+  const endpoint = import.meta.env.VITE_FORMSPREE_ENDPOINT;
 
-export const Contact = () => {
-  const [formData, setFormData] = useState({ name: '', email: '', message: '' });
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState('');
-  const [copiedEmail, setCopiedEmail] = useState(false);
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setSending(true);
-    setError('');
 
-    const recipient = import.meta.env.VITE_APP_MAIL || import.meta.env.APP_MAIL || profileData.email || 'dk599318@gmail.com';
+    // Honeypot check
+    if (formData._gotcha) {
+      setStatus({ type: 'success', message: 'Message sent! Thank you.' });
+      return;
+    }
+
+    if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
+      setStatus({ type: 'error', message: 'Please fill in your name, email, and message.' });
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      setStatus({ type: 'error', message: 'Please enter a valid email address.' });
+      return;
+    }
+
+    if (!endpoint) {
+      setStatus({
+        type: 'error',
+        message: 'Contact form endpoint is not configured (missing VITE_FORMSPREE_ENDPOINT). Please email me directly.'
+      });
+      return;
+    }
+
+    setStatus({ type: 'loading', message: 'Sending message...' });
 
     try {
-      const response = await fetch(`https://formsubmit.co/ajax/${recipient}`, {
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Accept': 'application/json'
+          Accept: 'application/json'
         },
         body: JSON.stringify({
           name: formData.name,
           email: formData.email,
-          message: formData.message,
-          _subject: `New Portfolio Enquiry from ${formData.name}`,
-          _replyto: formData.email,
-          _template: 'table'
+          subject: formData.subject || 'Portfolio Inquiry',
+          message: formData.message
         })
       });
 
-      const data = await response.json().catch(() => ({}));
-
-      if (response.ok || data.success === 'true') {
-        setSent(true);
-        setFormData({ name: '', email: '', message: '' });
-        setTimeout(() => setSent(false), 5000);
-      } else {
-        throw new Error(data.message || 'Email dispatch failed');
+      if (!response.ok) {
+        throw new Error('Failed to submit form');
       }
-    } catch (err) {
-      console.warn('FormSubmit AJAX dispatch failed or blocked, opening mailto fallback:', err);
-      const mailtoUrl = `mailto:${recipient}?subject=${encodeURIComponent(`Enquiry from ${formData.name}`)}&body=${encodeURIComponent(`Name: ${formData.name}\nEmail: ${formData.email}\n\nMessage:\n${formData.message}`)}`;
-      window.location.href = mailtoUrl;
-      setSent(true);
-      setFormData({ name: '', email: '', message: '' });
-      setTimeout(() => setSent(false), 5000);
-    } finally {
-      setSending(false);
+
+      setStatus({
+        type: 'success',
+        message: 'Thanks for reaching out! I will get back to you shortly.'
+      });
+      setFormData({ name: '', email: '', subject: '', message: '', _gotcha: '' });
+    } catch {
+      setStatus({
+        type: 'error',
+        message: 'Something went wrong while sending. Please email me directly at ' + profileData.email
+      });
     }
   };
 
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText(profileData.email);
-    setCopiedEmail(true);
-    setTimeout(() => setCopiedEmail(false), 2000);
-  };
-
   return (
-    <footer id="contact" style={{ padding: '80px 0 60px' }}>
+    <section id="contact" className="section reveal">
       <div className="wrap">
-        <div className="contact-panel" style={{
-          background: 'var(--bg-panel)',
-          border: '1px solid var(--border)',
-          borderRadius: '14px',
-          padding: '44px',
-          fontFamily: 'var(--mono)',
-          boxShadow: '0 20px 50px rgba(0, 0, 0, 0.4)'
-        }}>
-          <div className="prompt" style={{ color: 'var(--text-dim)', fontSize: '13.5px', marginBottom: '18px' }}>
-            <span className="arrow" style={{ color: 'var(--teal)' }}>$</span> open --channel=direct
-          </div>
+        <div className="section-header">
+          <span className="section-kicker">// 04. CONTACT</span>
+          <h2 className="section-title">Let&apos;s Build Something Reliable</h2>
+          <p className="section-subtitle">
+            Open to backend / full-stack roles and architecture consulting.
+          </p>
+        </div>
 
-          <h2 className="contact-title" style={{
-            fontFamily: 'var(--display)',
-            fontSize: 'clamp(26px, 3.5vw, 38px)',
-            fontWeight: 700,
-            marginBottom: '28px',
-            color: 'var(--text)'
-          }}>
-            Let's build something that scales.
-          </h2>
+        <div className="contact-grid">
+          <div className="contact-info">
+            <div className="contact-info-card">
+              <Mail size={18} className="contact-icon" aria-hidden="true" />
+              <div>
+                <span className="meta-label">Email</span>
+                <a href={`mailto:${profileData.email}`} className="contact-link">
+                  {profileData.email}
+                </a>
+              </div>
+            </div>
 
-          {/* Quick Links */}
-          <div className="contact-links" style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginBottom: '36px' }}>
-            <button
-              onClick={handleCopyEmail}
-              className="clink"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                fontSize: '13px',
-                color: 'var(--text)',
-                border: '1px solid var(--border)',
-                padding: '11px 18px',
-                borderRadius: '8px',
-                background: 'var(--bg-panel-2)',
-                cursor: 'pointer',
-                fontFamily: 'var(--mono)'
-              }}
-            >
-              <Mail size={15} color="var(--amber)" />
-              {copiedEmail ? 'Email Copied!' : profileData.email}
-              {copiedEmail && <Check size={14} color="var(--teal)" />}
-            </button>
+            <div className="contact-info-card">
+              <MapPin size={18} className="contact-icon" aria-hidden="true" />
+              <div>
+                <span className="meta-label">Location</span>
+                <p className="contact-text">{profileData.location}</p>
+              </div>
+            </div>
 
             <a
-              className="clink"
-              href={`tel:${profileData.phone}`}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                fontSize: '13px',
-                color: 'var(--text)',
-                border: '1px solid var(--border)',
-                padding: '11px 18px',
-                borderRadius: '8px',
-                background: 'var(--bg-panel-2)'
-              }}
-            >
-              <Phone size={15} color="var(--teal)" /> {profileData.phone}
-            </a>
-
-            <a
-              className="clink"
-              href={profileData.linkedin}
+              href={profileData.whatsapp}
               target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                fontSize: '13px',
-                color: 'var(--text)',
-                border: '1px solid var(--border)',
-                padding: '11px 18px',
-                borderRadius: '8px',
-                background: 'var(--bg-panel-2)'
-              }}
+              rel="noreferrer"
+              className="contact-info-card"
+              aria-label="Chat on WhatsApp"
             >
-              <LinkedinIcon size={15} color="var(--amber)" /> LinkedIn
-            </a>
-
-            <a
-              className="clink"
-              href={profileData.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                fontSize: '13px',
-                color: 'var(--text)',
-                border: '1px solid var(--border)',
-                padding: '11px 18px',
-                borderRadius: '8px',
-                background: 'var(--bg-panel-2)'
-              }}
-            >
-              <GithubIcon size={15} color="var(--teal)" /> GitHub
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" className="contact-icon" aria-hidden="true">
+                <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.375c1.469.797 3.109 1.219 4.75 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.531.078-1.203.109-1.938-.125-.453-.141-1.031-.328-1.766-.641-3.094-1.328-5.109-4.453-5.266-4.656-.156-.203-1.266-1.688-1.266-3.219s.797-2.281 1.078-2.594c.281-.313.609-.391.813-.391.203 0 .406.016.578.016.188 0 .438-.078.688.531.25.609.859 2.094.938 2.25.078.156.125.344.016.547-.109.203-.156.344-.313.531-.156.188-.328.406-.469.547-.156.156-.313.328-.141.641.172.313.781 1.281 1.672 2.078 1.156 1.031 2.125 1.344 2.438 1.5.313.156.5.125.688-.078.188-.203.797-.922 1.016-1.234.219-.313.422-.266.719-.156.297.109 1.875.891 2.188 1.047.313.156.531.234.609.359.078.125.078.734-.172 1.438z" />
+              </svg>
+              <div>
+                <span className="meta-label">WhatsApp</span>
+                <p className="contact-text">{profileData.phone}</p>
+              </div>
             </a>
           </div>
 
-          {/* Quick Message Form */}
-          <form onSubmit={handleSubmit} style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '14px',
-            borderTop: '1px solid var(--border)',
-            paddingTop: '24px'
-          }}>
-            <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '4px' }}>
-              Send a quick ping:
-            </div>
-            
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
-              <input
-                type="text"
-                required
-                placeholder="Your Name"
-                value={formData.name}
-                onChange={e => setFormData({ ...formData, name: e.target.value })}
-                style={{
-                  background: 'var(--bg-panel-2)',
-                  border: '1px solid var(--border)',
-                  borderRadius: '6px',
-                  padding: '10px 14px',
-                  color: 'var(--text)',
-                  fontSize: '13px',
-                  fontFamily: 'var(--mono)'
-                }}
-              />
-              <input
-                type="email"
-                required
-                placeholder="Your Email"
-                value={formData.email}
-                onChange={e => setFormData({ ...formData, email: e.target.value })}
-                style={{
-                  background: 'var(--bg-panel-2)',
-                  border: '1px solid var(--border)',
-                  borderRadius: '6px',
-                  padding: '10px 14px',
-                  color: 'var(--text)',
-                  fontSize: '13px',
-                  fontFamily: 'var(--mono)'
-                }}
-              />
-            </div>
-
-            <textarea
-              required
-              rows={3}
-              placeholder="Tell me about your project or opportunity..."
-              value={formData.message}
-              onChange={e => setFormData({ ...formData, message: e.target.value })}
-              style={{
-                background: 'var(--bg-panel-2)',
-                border: '1px solid var(--border)',
-                borderRadius: '6px',
-                padding: '10px 14px',
-                color: 'var(--text)',
-                fontSize: '13px',
-                fontFamily: 'var(--mono)',
-                resize: 'vertical'
-              }}
+          <form className="contact-form" onSubmit={handleSubmit} noValidate>
+            {/* Honeypot field */}
+            <input
+              type="text"
+              name="_gotcha"
+              value={formData._gotcha}
+              onChange={handleChange}
+              tabIndex={-1}
+              autoComplete="off"
+              className="honeypot-field"
+              aria-hidden="true"
             />
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-              <button
-                type="submit"
-                disabled={sending}
-                className="btn btn-primary"
-                style={{
-                  width: 'fit-content',
-                  opacity: sending ? 0.7 : 1,
-                  cursor: sending ? 'not-allowed' : 'pointer'
-                }}
-              >
-                {sending ? (
-                  <>Sending Mail...</>
-                ) : sent ? (
-                  <>Enquiry Sent <Check size={14} /></>
-                ) : (
-                  <>Send Message <Send size={14} /></>
-                )}
-              </button>
+            <div className="form-row">
+              <div className="form-field">
+                <label htmlFor="contact-name">Name *</label>
+                <input
+                  id="contact-name"
+                  name="name"
+                  type="text"
+                  required
+                  value={formData.name}
+                  onChange={handleChange}
+                  placeholder="Your name"
+                />
+              </div>
 
-              {sent && (
-                <span style={{ fontSize: '12px', color: 'var(--teal)', fontFamily: 'var(--mono)' }}>
-                  ✓ Enquiry sent to {import.meta.env.VITE_APP_MAIL || profileData.email}!
-                </span>
-              )}
+              <div className="form-field">
+                <label htmlFor="contact-email">Email *</label>
+                <input
+                  id="contact-email"
+                  name="email"
+                  type="email"
+                  required
+                  value={formData.email}
+                  onChange={handleChange}
+                  placeholder="you@example.com"
+                />
+              </div>
             </div>
+
+            <div className="form-field">
+              <label htmlFor="contact-subject">Subject</label>
+              <input
+                id="contact-subject"
+                name="subject"
+                type="text"
+                value={formData.subject}
+                onChange={handleChange}
+                placeholder="Backend role / Project inquiry"
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="contact-message">Message *</label>
+              <textarea
+                id="contact-message"
+                name="message"
+                rows={4}
+                required
+                value={formData.message}
+                onChange={handleChange}
+                placeholder="Tell me about your project or role..."
+              />
+            </div>
+
+            {status.type !== 'idle' && (
+              <div
+                className={`form-status form-status-${status.type}`}
+                role={status.type === 'error' ? 'alert' : 'status'}
+              >
+                {status.type === 'loading' && <Loader2 size={16} className="spin" aria-hidden="true" />}
+                {status.type === 'success' && <CheckCircle2 size={16} aria-hidden="true" />}
+                {status.type === 'error' && <AlertCircle size={16} aria-hidden="true" />}
+                <span>{status.message}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={status.type === 'loading'}
+            >
+              {status.type === 'loading' ? 'Sending...' : 'Send Message'}
+              <Send size={15} aria-hidden="true" />
+            </button>
           </form>
         </div>
-
-        {/* Footer Credits */}
-        <div className="foot-note" style={{ marginTop: '50px', textAlign: 'center', color: 'var(--text-dim)', fontFamily: 'var(--mono)', fontSize: '12px' }}>
-          © 2026 Maaz Danish · Built with React & Vite · Scalable & Purpose-Built
-        </div>
       </div>
-    </footer>
+    </section>
   );
-};
+}

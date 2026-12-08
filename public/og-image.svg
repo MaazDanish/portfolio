@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#0b1220"/>
+  <rect x="64" y="64" width="1072" height="502" rx="20" fill="#101b30" stroke="#253453" stroke-width="2"/>
+  <circle cx="110" cy="110" r="8" fill="#e8703d"/>
+  <circle cx="138" cy="110" r="8" fill="#e8a33d"/>
+  <circle cx="166" cy="110" r="8" fill="#4fd1c5"/>
+  <text x="104" y="210" fill="#e8a33d" font-family="monospace" font-size="26" font-weight="600">$ whoami</text>
+  <text x="104" y="290" fill="#e8ecf3" font-family="sans-serif" font-size="64" font-weight="700">Mohd. Danish</text>
+  <text x="104" y="355" fill="#a8b3c7" font-family="sans-serif" font-size="32">Node.js Backend &amp; Full Stack Developer (MERN / SERN)</text>
+  <text x="104" y="455" fill="#4fd1c5" font-family="monospace" font-size="24">2+ Years · 6,000+ Users · API Time: Minutes → Seconds</text>
+</svg>

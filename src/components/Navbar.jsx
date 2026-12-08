@@ -1,133 +1,86 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { Sun, Moon, Menu, X, Terminal } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
-import { Sun, Moon, Menu, X } from 'lucide-react';
 
-const navItems = [
-  { id: 'about', label: '01', text: 'about' },
-  { id: 'experience', label: '02', text: 'experience' },
-  { id: 'projects', label: '03', text: 'projects' },
-  { id: 'contact', label: '04', text: 'contact' }
+const navLinks = [
+  { id: 'about', label: 'About' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'contact', label: 'Contact' }
 ];
 
-export const Navbar = () => {
+export default function Navbar({ activeSection }) {
   const { theme, toggleTheme } = useTheme();
-  const [activeSection, setActiveSection] = useState('about');
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const sections = navItems.map(item => document.getElementById(item.id));
-      const scrollPosition = window.scrollY + 120;
-
-      for (let i = sections.length - 1; i >= 0; i--) {
-        const section = sections[i];
-        if (section && section.offsetTop <= scrollPosition) {
-          setActiveSection(navItems[i].id);
-          break;
-        }
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <nav style={{
-      position: 'sticky',
-      top: 0,
-      zIndex: 50,
-      background: theme === 'light' ? 'rgba(240, 243, 248, 0.88)' : 'rgba(11, 18, 32, 0.88)',
-      backdropFilter: 'blur(12px)',
-      borderBottom: '1px solid var(--border)'
-    }}>
-      <div className="wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: '68px' }}>
-        <a href="#" className="logo" style={{
-          fontFamily: 'var(--mono)',
-          fontSize: '15px',
-          fontWeight: 600,
-          color: 'var(--text)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '10px'
-        }}>
-          <span className="dot" style={{
-            width: '8px',
-            height: '8px',
-            borderRadius: '50%',
-            background: 'var(--teal)',
-            boxShadow: '0 0 10px var(--teal)',
-            animation: 'pulse 2.2s ease-in-out infinite'
-          }}></span>
-          maaz.dev
+    <header className="site-header">
+      <div className="wrap nav-inner">
+        <a href="#top" className="brand" aria-label="Mohd. Danish — Home">
+          <span className="brand-icon" aria-hidden="true">
+            <Terminal size={16} />
+          </span>
+          <span className="brand-text">Mohd. Danish</span>
         </a>
 
-        <div className="nav-right" style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-          <div className="navlinks" style={{ display: 'flex', gap: '28px', fontFamily: 'var(--mono)', fontSize: '13.5px' }}>
-            {navItems.map(item => (
+        <nav className="nav-links" aria-label="Primary navigation">
+          {navLinks.map((link) => {
+            const isActive = activeSection === link.id;
+            return (
               <a
-                key={item.id}
-                href={`#${item.id}`}
-                style={{
-                  color: activeSection === item.id ? 'var(--amber)' : 'var(--text-muted)',
-                  fontWeight: activeSection === item.id ? 600 : 400,
-                  transition: 'color 0.2s ease'
-                }}
+                key={link.id}
+                href={`#${link.id}`}
+                className={`nav-link ${isActive ? 'active' : ''}`}
+                aria-current={isActive ? 'location' : undefined}
               >
-                {item.label}<span style={{ color: activeSection === item.id ? 'var(--amber)' : 'var(--text-dim)' }}> {item.text}</span>
+                {link.label}
               </a>
-            ))}
-          </div>
+            );
+          })}
+        </nav>
 
+        <div className="nav-actions">
           <button
+            type="button"
             className="theme-toggle"
             onClick={toggleTheme}
-            type="button"
-            aria-label="Toggle theme"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              fontFamily: 'var(--mono)',
-              fontSize: '12px',
-              color: 'var(--text-muted)',
-              border: '1px solid var(--border)',
-              borderRadius: '20px',
-              padding: '6px 14px',
-              background: 'var(--bg-panel)',
-              cursor: 'pointer',
-              transition: 'all 0.2s ease'
-            }}
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
           >
-            {theme === 'light' ? (
-              <>
-                <Sun size={14} color="var(--amber)" />
-                <span>Light</span>
-              </>
-            ) : (
-              <>
-                <Moon size={14} color="var(--teal)" />
-                <span>Dark</span>
-              </>
-            )}
+            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           </button>
 
-          {/* Mobile menu trigger */}
           <button
+            type="button"
             className="mobile-menu-btn"
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            style={{
-              display: 'none',
-              background: 'none',
-              border: 'none',
-              color: 'var(--text)',
-              cursor: 'pointer'
-            }}
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-expanded={mobileOpen}
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
           >
-            {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+            {mobileOpen ? <X size={19} /> : <Menu size={19} />}
           </button>
         </div>
       </div>
-    </nav>
+
+      {mobileOpen && (
+        <nav className="mobile-nav" aria-label="Mobile navigation">
+          <div className="wrap mobile-nav-inner">
+            {navLinks.map((link) => {
+              const isActive = activeSection === link.id;
+              return (
+                <a
+                  key={link.id}
+                  href={`#${link.id}`}
+                  className={`mobile-nav-link ${isActive ? 'active' : ''}`}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  {link.label}
+                </a>
+              );
+            })}
+          </div>
+        </nav>
+      )}
+    </header>
   );
-};
+}
